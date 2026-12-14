@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12151c">
+<title>Diário de Treino</title>
+<style>
+:root{--bg:#12151c;--surf:#1b1f29;--surf2:#262b38;--txt:#eceef3;--mut:#9aa1b2;--acc:#f2b440;--danger:#ff7b7b;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(96px + env(safe-area-inset-bottom,0px))}
+main{max-width:560px;margin:0 auto}
+h1{font-size:28px;margin:4px 0 14px;letter-spacing:-.02em}
+h2{font-size:19px;margin:24px 0 8px}
+label{display:block;color:var(--mut);font-size:14px;margin:14px 0 6px}
+select,input,textarea{width:100%;min-height:54px;padding:12px 14px;background:var(--surf);color:var(--txt);border:2px solid var(--surf2);border-radius:14px;font:inherit;font-size:18px}
+textarea{min-height:76px;resize:vertical}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{display:block;width:100%;min-height:62px;margin:12px 0 0;border:0;border-radius:16px;background:var(--surf2);font-size:18px;font-weight:700}
+.btn.pri{background:var(--acc);color:#1b1404}
+.btn:active{transform:scale(.98)}
+.step{display:grid;grid-template-columns:62px 1fr 62px;gap:8px}
+.step button{min-height:54px;border:0;border-radius:14px;background:var(--surf2);font-size:28px;font-weight:700}
+.step input{text-align:center;font-size:24px;font-weight:700;padding:8px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.duo .step{grid-template-columns:50px 1fr 50px;gap:6px}
+.set{background:var(--surf);border-radius:16px;padding:4px 14px 14px;margin:12px 0}
+.set input{background:var(--bg)}
+.set label{margin:6px 0}
+.sh{display:flex;align-items:center;justify-content:space-between;min-height:52px}
+.cmp{margin-top:10px;font-size:14px;color:var(--mut);min-height:20px}
+.card{display:flex;align-items:center;gap:10px;background:var(--surf);border-radius:16px;padding:12px 8px 12px 16px;margin:10px 0}
+.card .t{flex:1;min-width:0}
+.card .s{color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.card b{font-size:18px}
+.x{min-width:52px;min-height:52px;border:0;background:none;color:var(--danger);font-size:15px;font-weight:600}
+.hint{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:var(--surf);color:var(--mut);font-size:15px}
+.hint b{color:var(--acc)}
+.d{font-weight:700}
+.d.up{color:#5fd68a}
+.d.down{color:var(--danger)}
+.d.eq{color:var(--mut)}
+.stats .w{grid-column:1/-1}
+.stats .w strong{font-size:22px}
+.vazio{padding:20px;border-radius:16px;background:var(--surf);color:var(--mut)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stats div{background:var(--surf);border-radius:14px;padding:12px 14px;color:var(--mut);font-size:14px}
+.stats strong{display:block;color:var(--txt);font-size:24px}
+svg.g{width:100%;height:auto;background:var(--surf);border-radius:14px;margin:4px 0 8px}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#0d1016;border-top:1px solid var(--surf2);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{min-height:66px;border:0;background:none;color:var(--mut);font-size:15px;font-weight:600}
+nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:528px;margin:0 auto;padding:14px 16px;border-radius:14px;background:#fff;color:#14161c;font-weight:600;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+
+<section id="v-reg">
+  <h1>Registrar</h1>
+  <div id="reg-vazio" class="vazio">Cadastre ao menos um exercício para começar a anotar.
+    <button class="btn pri" data-go="cad">Ir para o cadastro</button></div>
+  <div id="reg-form">
+    <label for="r-treino">Treino</label>
+    <select id="r-treino"></select>
+    <label for="r-ex">Exercício</label>
+    <select id="r-ex"></select>
+    <div id="r-hint" class="hint"></div>
+    <label for="data">Data</label>
+    <input id="data" type="date">
+    <div id="sets"></div>
+    <button type="button" id="add-set" class="btn">+ Adicionar série</button>
+    <label for="obs">Observações</label>
+    <textarea id="obs" placeholder="Ex.: última série no limite"></textarea>
+    <button id="salvar" class="btn pri">Salvar exercício</button>
+    <h2 id="dia-t">Registrado nesta data</h2>
+    <div id="dia"></div>
+  </div>
+</section>
+
+<section id="v-hist" hidden>
+  <h1>Histórico</h1>
+  <div id="hist-vazio" class="vazio">Ainda não há exercícios cadastrados.</div>
+  <div id="hist-corpo">
+    <label for="h-ex">Exercício</label>
+    <select id="h-ex"></select>
+    <div id="h-conteudo"></div>
+  </div>
+</section>
+
+<section id="v-cad" hidden>
+  <h1>Cadastro</h1>
+  <h2>Novo treino</h2>
+  <input id="n-treino" type="text" maxlength="60" placeholder="Ex.: Treino A – Peito e tríceps" autocomplete="off">
+  <button id="add-treino" class="btn">Adicionar treino</button>
+  <div id="l-treinos"></div>
+  <h2>Novo exercício</h2>
+  <input id="n-ex" type="text" maxlength="60" placeholder="Ex.: Supino reto" autocomplete="off">
+  <label for="n-ex-treino">Treino do exercício</label>
+  <select id="n-ex-treino"></select>
+  <button id="add-ex" class="btn">Adicionar exercício</button>
+  <div id="l-ex"></div>
+</section>
+
+<section id="v-bak" hidden>
+  <h1>Backup</h1>
+  <p id="bak-info" class="hint"></p>
+  <h2>JSON (backup completo)</h2>
+  <button id="exp-json" class="btn pri">Exportar JSON</button>
+  <button id="imp-json" class="btn">Importar JSON</button>
+  <h2>CSV (planilha)</h2>
+  <button id="exp-csv" class="btn pri">Exportar CSV</button>
+  <button id="imp-csv" class="btn">Importar CSV</button>
+  <p class="hint">Importar JSON substitui tudo o que está salvo neste aparelho. Importar CSV só acrescenta os registros que ainda não existem.</p>
+  <input id="f-json" type="file" accept=".json,application/json" hidden>
+  <input id="f-csv" type="file" accept=".csv,text/csv,text/plain" hidden>
+</section>
+
+</main>
+
+<nav>
+  <button data-go="reg" class="on">Registrar</button>
+  <button data-go="hist">Histórico</button>
+  <button data-go="cad">Cadastro</button>
+  <button data-go="bak">Backup</button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const KEY = 'diario-treino-v1';
+let db = { treinos: [], exercicios: [], registros: [] };
+const st = { treino: '', ex: '', hex: '' };
+
+const h = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const br = iso => iso.split('-').reverse().join('/');
+const num = n => String(n).replace('.', ',');
+const norm = s => s.trim().toLowerCase();
+
+function load() {
+  try {
+    const r = localStorage.getItem(KEY);
+    if (r) { const d = JSON.parse(r); db = { treinos: d.treinos || [], exercicios: d.exercicios || [], registros: (d.registros || []).map(migra).filter(r => r.sets.length) }; }
+  } catch (e) {}
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch (e) { toast('Não foi possível salvar neste navegador. Faça um backup.'); }
+}
+let tt;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+
+const maxC = r => Math.max(...r.sets.map(s => s.carga));
+const exById = id => db.exercicios.find(e => e.id === id);
+const trById = id => db.treinos.find(t => t.id === id);
+const regsDe = id => db.registros.filter(r => r.exId === id).sort((a, b) => (b.data + b.criado).localeCompare(a.data + a.criado));
+const opts = (list, sel) => list.map(o => '<option value="' + o.id + '"' + (o.id === sel ? ' selected' : '') + '>' + h(o.nome) + '</option>').join('');
+
+/* registros antigos tinham carga/séries/reps únicas: viram uma lista de séries */
+function migra(r) {
+  if (!Array.isArray(r.sets)) {
+    const n = Math.max(1, parseInt(r.series, 10) || 1);
+    r.sets = Array.from({ length: n }, () => ({ carga: r.carga, reps: r.reps }));
+  }
+  r.sets = r.sets.map(x => ({ carga: parseFloat(x.carga), reps: parseInt(x.reps, 10) })).filter(x => isFinite(x.carga) && x.carga >= 0 && x.reps >= 1);
+  delete r.carga; delete r.series; delete r.reps;
+  return r;
+}
+
+/* ---------- navegação ---------- */
+function go(v) {
+  ['reg', 'hist', 'cad', 'bak'].forEach(n => $('#v-' + n).hidden = n !== v);
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v));
+  window.scrollTo(0, 0);
+  render();
+}
+
+/* ---------- registrar ---------- */
+function fillReg() {
+  $('#r-treino').innerHTML = opts([{ id: '', nome: 'Todos os treinos' }].concat(db.treinos), st.treino);
+  const exs = db.exercicios.filter(e => !st.treino || e.treinoId === st.treino);
+  if (!exs.some(e => e.id === st.ex)) { st.ex = exs[0] ? exs[0].id : ''; prefill(); }
+  $('#r-ex').innerHTML = opts(exs, st.ex);
+  $('#reg-vazio').hidden = db.exercicios.length > 0;
+  $('#reg-form').hidden = db.exercicios.length === 0;
+  hint(); dia();
+}
+let sets = [];
+function prefill() {
+  const u = regsDe(st.ex)[0];
+  sets = u ? u.sets.map(x => ({ carga: x.carga, reps: x.reps })) : [0, 1, 2].map(() => ({ carga: '', reps: 10 }));
+  renderSets();
+}
+function renderSets() {
+  const stp = (i, f, v, rot, d1, d2, extra) => '<div class="step"><button type="button" data-sd="' + d1 + '" data-i="' + i + '" data-f="' + f + '" aria-label="Diminuir ' + rot + '">−</button>'
+    + '<input type="number" inputmode="' + (f === 'carga' ? 'decimal' : 'numeric') + '" step="any" min="0" ' + extra + ' aria-label="' + rot + ' da série ' + (i + 1) + '" data-i="' + i + '" data-f="' + f + '" value="' + h(v) + '">'
+    + '<button type="button" data-sd="' + d2 + '" data-i="' + i + '" data-f="' + f + '" aria-label="Aumentar ' + rot + '">+</button></div>';
+  $('#sets').innerHTML = sets.map((x, i) => '<div class="set"><div class="sh"><b>Série ' + (i + 1) + '</b>'
+    + (sets.length > 1 ? '<button type="button" class="x" data-rm="' + i + '">Remover</button>' : '') + '</div><div class="duo">'
+    + '<div><label>Carga (kg)</label>' + stp(i, 'carga', x.carga, 'carga', -2.5, 2.5, 'placeholder="0"') + '</div>'
+    + '<div><label>Repetições</label>' + stp(i, 'reps', x.reps, 'repetições', -1, 1, '') + '</div></div>'
+    + '<div class="cmp" id="cmp-' + i + '"></div></div>').join('');
+  hint();
+}
+function hint() {
+  const data = $('#data').value, ant = data && st.ex ? anterior(st.ex, data) : null;
+  if (!ant) {
+    $('#r-hint').textContent = 'Sem treino anterior deste exercício antes de ' + (data ? br(data) : 'esta data') + '.';
+    document.querySelectorAll('.cmp').forEach(e => e.textContent = '');
+    return;
+  }
+  let t = 'Treino anterior (' + br(ant.data) + '): ' + ant.sets.map(x => num(x.carga) + ' × ' + x.reps).join(' · ');
+  const cs = sets.map(x => parseFloat(x.carga)).filter(c => c >= 0);
+  if (cs.length) { const d = delta(Math.max(...cs), ant); t += '<br>Maior carga agora: <span class="d ' + d.cls + '">' + d.txt + '</span>'; }
+  $('#r-hint').innerHTML = t;
+  sets.forEach((x, i) => {
+    const el = $('#cmp-' + i); if (!el) return;
+    const a = ant.sets[i], c = parseFloat(x.carga);
+    if (!a) { el.textContent = 'Não houve série ' + (i + 1) + ' no treino anterior.'; return; }
+    let m = 'vs. ' + num(a.carga) + ' kg × ' + a.reps;
+    if (c >= 0) { const d = delta(c, a); m = '<span class="d ' + d.cls + '">' + d.txt + '</span> ' + m; }
+    el.innerHTML = m;
+  });
+}
+function dia() {
+  const d = $('#data').value;
+  $('#dia-t').textContent = 'Registrado em ' + (d ? br(d) : '—');
+  const l = db.registros.filter(r => r.data === d).sort((a, b) => b.criado - a.criado);
+  $('#dia').innerHTML = l.length ? l.map(cardReg).join('') : '<div class="vazio">Nada anotado nesta data.</div>';
+}
+/* treino anterior = último dia, antes de `data`, em que o exercício foi feito; cada série é comparada com a de mesmo número */
+function anterior(exId, data) {
+  let d = '';
+  db.registros.forEach(r => { if (r.exId === exId && r.data < data && r.data > d) d = r.data; });
+  if (!d) return null;
+  const ss = db.registros.filter(r => r.exId === exId && r.data === d).sort((a, b) => a.criado - b.criado).flatMap(r => r.sets);
+  return { data: d, sets: ss, carga: Math.max(...ss.map(x => x.carga)) };
+}
+function delta(c, ant) {
+  const d = Math.round((c - ant.carga) * 100) / 100;
+  if (d > 0) return { cls: 'up', txt: '▲ +' + num(d) + ' kg' };
+  if (d < 0) return { cls: 'down', txt: '▼ −' + num(Math.abs(d)) + ' kg' };
+  return { cls: 'eq', txt: '= mesma carga' };
+}
+function cardReg(r, comNome = true) {
+  const e = exById(r.exId), ant = anterior(r.exId, r.data);
+  const linhas = r.sets.map((x, i) => {
+    const a = ant && ant.sets[i];
+    let c = '';
+    if (a) { const d = delta(x.carga, a); c = ' <span class="d ' + d.cls + '">' + (d.cls === 'eq' ? '=' : d.txt) + '</span>'; }
+    return 'Série ' + (i + 1) + ': ' + num(x.carga) + ' kg × ' + x.reps + c;
+  }).join('<br>');
+  const ref = ant ? '<br>comparado com ' + br(ant.data) : '';
+  return '<div class="card"><div class="t"><b>' + (comNome ? h(e ? e.nome : 'Exercício removido') : br(r.data)) + '</b><div class="s">'
+    + linhas + ref + (r.obs ? '<br>' + h(r.obs) : '') + '</div></div><button class="x" data-del-reg="' + r.id + '">Apagar</button></div>';
+}
+function salvarReg() {
+  const data = $('#data').value;
+  if (!st.ex) return toast('Escolha um exercício.');
+  if (!data) return toast('Informe a data.');
+  const ss = sets.map(x => ({ carga: parseFloat(x.carga), reps: parseInt(x.reps, 10) }));
+  const mal = ss.findIndex(x => !(x.carga >= 0) || !(x.reps >= 1));
+  if (mal >= 0) return toast('Confira a carga e as repetições da série ' + (mal + 1) + '.');
+  db.registros.push({ id: uid(), data, exId: st.ex, sets: ss, obs: $('#obs').value.trim(), criado: Date.now() });
+  save(); $('#obs').value = ''; hint(); dia(); toast('Exercício salvo');
+}
+
+/* ---------- histórico ---------- */
+function renderHist() {
+  const tem = db.exercicios.length > 0;
+  $('#hist-vazio').hidden = tem; $('#hist-corpo').hidden = !tem;
+  if (!tem) return;
+  if (!exById(st.hex)) st.hex = (exById(st.ex) || db.exercicios[0]).id;
+  $('#h-ex').innerHTML = opts(db.exercicios, st.hex);
+  const regs = regsDe(st.hex);
+  if (!regs.length) { $('#h-conteudo').innerHTML = '<div class="vazio" style="margin-top:14px">Nenhum registro para este exercício.</div>'; return; }
+  const max = Math.max(...regs.map(maxC));
+  const ult = regs[0].data, ant = anterior(st.hex, ult);
+  let cmp = '<div class="w">Só há um treino registrado, ainda não dá para comparar.</div>';
+  if (ant) {
+    const mx = Math.max(...regs.filter(r => r.data === ult).map(maxC)), x = delta(mx, ant);
+    cmp = '<div class="w"><strong class="d ' + x.cls + '">' + x.txt + '</strong>último treino (' + br(ult) + ') vs. anterior (' + br(ant.data) + ')</div>';
+  }
+  $('#h-conteudo').innerHTML = '<div class="stats"><div><strong>' + regs.length + '</strong>registros</div><div><strong>' + num(max) + ' kg</strong>maior carga</div>' + cmp + '</div>'
+    + grafico(regs) + regs.map(r => cardReg(r, false)).join('');
+}
+function grafico(regs) {
+  const porDia = {};
+  regs.forEach(r => { porDia[r.data] = Math.max(porDia[r.data] || 0, maxC(r)); });
+  const dias = Object.keys(porDia).sort();
+  if (dias.length < 2) return '';
+  const vals = dias.map(d => porDia[d]), lo = Math.min(...vals), hi = Math.max(...vals), W = 300, H = 90, p = 14;
+  const pts = vals.map((v, i) => [p + i * (W - 2 * p) / (vals.length - 1), H - p - (hi === lo ? 0.5 : (v - lo) / (hi - lo)) * (H - 2 * p)]);
+  return '<svg class="g" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolução da carga">'
+    + '<polyline fill="none" stroke="#f2b440" stroke-width="3" stroke-linejoin="round" points="' + pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '"/>'
+    + pts.map(q => '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3.5" fill="#f2b440"/>').join('') + '</svg>';
+}
+
+/* ---------- cadastro ---------- */
+function renderCad() {
+  $('#n-ex-treino').innerHTML = opts([{ id: '', nome: 'Sem treino' }].concat(db.treinos), st.treino);
+  $('#l-treinos').innerHTML = db.treinos.length ? db.treinos.map(t => {
+    const n = db.exercicios.filter(e => e.treinoId === t.id).length;
+    return '<div class="card"><div class="t"><b>' + h(t.nome) + '</b><div class="s">' + n + (n === 1 ? ' exercício' : ' exercícios') + '</div></div><button class="x" data-del-tr="' + t.id + '">Apagar</button></div>';
+  }).join('') : '<div class="vazio" style="margin-top:10px">Nenhum treino cadastrado.</div>';
+  $('#l-ex').innerHTML = db.exercicios.length ? db.exercicios.map(e => {
+    const t = trById(e.treinoId);
+    return '<div class="card"><div class="t"><b>' + h(e.nome) + '</b><div class="s">' + (t ? h(t.nome) : 'Sem treino') + '</div></div><button class="x" data-del-ex="' + e.id + '">Apagar</button></div>';
+  }).join('') : '<div class="vazio" style="margin-top:10px">Nenhum exercício cadastrado.</div>';
+}
+function addTreino() {
+  const n = $('#n-treino').value.trim();
+  if (!n) return toast('Digite o nome do treino.');
+  if (db.treinos.some(t => norm(t.nome) === norm(n))) return toast('Esse treino já existe.');
+  db.treinos.push({ id: uid(), nome: n }); save(); $('#n-treino').value = ''; render(); toast('Treino adicionado');
+}
+function addEx() {
+  const n = $('#n-ex').value.trim(), tid = $('#n-ex-treino').value;
+  if (!n) return toast('Digite o nome do exercício.');
+  if (db.exercicios.some(e => norm(e.nome) === norm(n) && e.treinoId === tid)) return toast('Esse exercício já existe neste treino.');
+  const e = { id: uid(), nome: n, treinoId: tid };
+  db.exercicios.push(e); save(); $('#n-ex').value = ''; render(); toast('Exercício adicionado');
+}
+
+/* ---------- backup ---------- */
+function renderBak() {
+  $('#bak-info').textContent = db.registros.length + ' registros · ' + db.exercicios.length + ' exercícios · ' + db.treinos.length + ' treinos neste aparelho.';
+}
+function dl(nome, mime, texto) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([texto], { type: mime }));
+  a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function expJson() { dl('treinos-' + hoje() + '.json', 'application/json', JSON.stringify(db, null, 2)); toast('Backup JSON gerado'); }
+function expCsv() {
+  const q = x => '"' + String(x).replace(/"/g, '""') + '"';
+  const linhas = ['data;treino;exercicio;serie;carga_kg;repeticoes;observacoes'];
+  db.registros.slice().sort((a, b) => a.data.localeCompare(b.data) || a.criado - b.criado).forEach(r => {
+    const e = exById(r.exId), t = e && trById(e.treinoId);
+    r.sets.forEach((x, i) => linhas.push([r.data, q(t ? t.nome : ''), q(e ? e.nome : ''), i + 1, num(x.carga), x.reps, q(i ? '' : (r.obs || ''))].join(';')));
+  });
+  dl('treinos-' + hoje() + '.csv', 'text/csv;charset=utf-8', '\ufeff' + linhas.join('\r\n'));
+  toast('Planilha CSV gerada');
+}
+function lerArquivo(input, fn) {
+  const f = input.files[0]; input.value = '';
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { fn(String(r.result)); } catch (e) { toast('Arquivo inválido.'); } };
+  r.onerror = () => toast('Não consegui ler o arquivo.');
+  r.readAsText(f);
+}
+function impJson(txt) {
+  const d = JSON.parse(txt);
+  if (!d || !Array.isArray(d.registros) || !Array.isArray(d.exercicios) || !Array.isArray(d.treinos)) throw 0;
+  if (!confirm('Substituir tudo o que está salvo por este backup?')) return;
+  db = { treinos: d.treinos, exercicios: d.exercicios, registros: d.registros.map(migra).filter(r => r.sets.length) };
+  st.treino = st.ex = st.hex = ''; save(); render(); toast('Backup JSON importado');
+}
+function parseCsv(t, d) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === d) { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ''));
+}
+function impCsv(txt) {
+  txt = txt.replace(/^\ufeff/, '');
+  const prim = txt.split(/\r?\n/)[0] || '';
+  const rows = parseCsv(txt, prim.includes(';') ? ';' : ',');
+  let novo = true; /* formato novo: uma linha por série; o antigo tinha carga, séries e reps numa linha só */
+  if (rows.length && /^data$/i.test(rows[0][0].trim())) { novo = /^s[eé]rie$/i.test((rows[0][3] || '').trim()); rows.shift(); }
+  const grupos = new Map(); let ignorados = 0;
+  rows.forEach(c => {
+    let data = (c[0] || '').trim();
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(data)) data = data.split('/').reverse().join('-');
+    const nomeTr = (c[1] || '').trim(), nomeEx = (c[2] || '').trim();
+    const carga = parseFloat((c[novo ? 4 : 3] || '').replace(',', '.')), reps = parseInt(c[5], 10), n = novo ? 1 : parseInt(c[4], 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !nomeEx || !(carga >= 0) || !(reps >= 1) || !(n >= 1)) { ignorados++; return; }
+    const k = data + '|' + norm(nomeTr) + '|' + norm(nomeEx);
+    let g = grupos.get(k);
+    if (!g) { g = { data, nomeTr, nomeEx, sets: [], obs: '' }; grupos.set(k, g); }
+    for (let j = 0; j < n; j++) g.sets.push({ carga, reps });
+    if (!g.obs) g.obs = (c[6] || '').trim();
+  });
+  const chave = r => [r.data, r.exId, JSON.stringify(r.sets), r.obs].join('|');
+  const tem = new Set(db.registros.map(chave));
+  let novos = 0;
+  grupos.forEach(g => {
+    let tid = '';
+    if (g.nomeTr) {
+      let t = db.treinos.find(x => norm(x.nome) === norm(g.nomeTr));
+      if (!t) { t = { id: uid(), nome: g.nomeTr }; db.treinos.push(t); }
+      tid = t.id;
+    }
+    let e = db.exercicios.find(x => norm(x.nome) === norm(g.nomeEx) && x.treinoId === tid);
+    if (!e) { e = { id: uid(), nome: g.nomeEx, treinoId: tid }; db.exercicios.push(e); }
+    const r = { id: uid(), data: g.data, exId: e.id, sets: g.sets, obs: g.obs, criado: Date.now() + novos };
+    if (tem.has(chave(r))) { ignorados++; return; }
+    tem.add(chave(r)); db.registros.push(r); novos++;
+  });
+  save(); render();
+  toast(novos + ' registros importados' + (ignorados ? ' · ' + ignorados + ' ignorados' : ''));
+}
+
+/* ---------- eventos ---------- */
+function render() { fillReg(); renderHist(); renderCad(); renderBak(); }
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.go) return go(b.dataset.go);
+  if (b.dataset.sd) {
+    const i = +b.dataset.i, f = b.dataset.f, v = parseFloat(sets[i][f]) || 0;
+    const nv = Math.max(f === 'carga' ? 0 : 1, Math.round((v + parseFloat(b.dataset.sd)) * 100) / 100);
+    sets[i][f] = nv;
+    document.querySelector('#sets input[data-i="' + i + '"][data-f="' + f + '"]').value = nv;
+    hint(); return;
+  }
+  if (b.dataset.rm !== undefined) { sets.splice(+b.dataset.rm, 1); renderSets(); return; }
+  if (b.dataset.delReg && confirm('Apagar este registro?')) { db.registros = db.registros.filter(r => r.id !== b.dataset.delReg); save(); render(); }
+  if (b.dataset.delEx && confirm('Apagar este exercício e todo o histórico dele?')) {
+    db.exercicios = db.exercicios.filter(e => e.id !== b.dataset.delEx);
+    db.registros = db.registros.filter(r => r.exId !== b.dataset.delEx); save(); render();
+  }
+  if (b.dataset.delTr && confirm('Apagar este treino? Os exercícios dele ficam sem treino.')) {
+    db.treinos = db.treinos.filter(t => t.id !== b.dataset.delTr);
+    db.exercicios.forEach(e => { if (e.treinoId === b.dataset.delTr) e.treinoId = ''; });
+    if (st.treino === b.dataset.delTr) st.treino = ''; save(); render();
+  }
+});
+$('#r-treino').onchange = e => { st.treino = e.target.value; st.ex = ''; fillReg(); };
+$('#r-ex').onchange = e => { st.ex = e.target.value; prefill(); hint(); };
+$('#h-ex').onchange = e => { st.hex = e.target.value; renderHist(); };
+$('#data').onchange = () => { dia(); hint(); };
+$('#sets').oninput = e => { const t = e.target; if (t.dataset.f) { sets[+t.dataset.i][t.dataset.f] = t.value; hint(); } };
+$('#add-set').onclick = () => { const l = sets[sets.length - 1] || { carga: '', reps: 10 }; sets.push({ carga: l.carga, reps: l.reps }); renderSets(); };
+$('#salvar').onclick = salvarReg;
+$('#add-treino').onclick = addTreino;
+$('#add-ex').onclick = addEx;
+$('#exp-json').onclick = expJson;
+$('#exp-csv').onclick = expCsv;
+$('#imp-json').onclick = () => $('#f-json').click();
+$('#imp-csv').onclick = () => $('#f-csv').click();
+$('#f-json').onchange = e => lerArquivo(e.target, impJson);
+$('#f-csv').onchange = e => lerArquivo(e.target, impCsv);
+
+load();
+$('#data').value = hoje();
+render();
+</script>
+</body>
+</html>
